@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Organization Logo Test</title>
+    <link rel="stylesheet" href="css/homepageStudent.css">
+    <style>
+        .test-container {
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            font-family: Arial, sans-serif;
+        }
+        .user-menu {
+            display: block !important;
+            position: relative;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 0;
+            width: 280px;
+            margin: 20px auto;
+        }
+        .demo-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Student Organization Logo Test</h1>
+        
+        <div class="demo-section">
+            <h3>🎯 Organization Logo in User Menu</h3>
+            <p>This demonstrates how the organization logo appears in the student organization dashboard user menu:</p>
+            
+            <!-- Simulated User Menu with Organization Logo -->
+            <div class="user-menu">
+                <div class="user-header">
+                    <img src="storage/organization_logos/1762173315_CMFC_organizationlogo.png" 
+                         alt="Organization Logo" 
+                         class="menu-logo organization-logo">
+                    <div class="org-info">
+                        <h3>CebuTech Multi-Faith Community</h3>
+                        <p>cmfc.ctumain@gmail.com</p>
+                    </div>
+                </div>
+                <hr>
+                <ul class="user-links">
+                    <li><i class="fas fa-user-circle"></i> User Profile</li>
+                    <li><i class="fas fa-shield-alt"></i> Security & Privacy</li>
+                    <li><i class="fas fa-question-circle"></i> FAQ's</li>
+                </ul>
+                <form>
+                    <button class="logout-btn" type="button">LOGOUT</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h3>📋 Implementation Details</h3>
+            <ul>
+                <li>✅ Organization logo is retrieved from the database (`logo_path` field)</li>
+                <li>✅ Logo is displayed with special styling (orange border and glow effect)</li>
+                <li>✅ Falls back to default OrgSync logo if organization has no logo</li>
+                <li>✅ User menu shows organization name and email instead of user details</li>
+                <li>✅ Only visible on student organization dashboard route</li>
+            </ul>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🔧 Technical Implementation</h3>
+            <p><strong>Dashboard Layout (dashboard.blade.php):</strong></p>
+            <code style="background: #f0f0f0; padding: 10px; display: block; margin: 10px 0; border-radius: 4px;">
+                @if(request()->route()->getName() == 'dashboard.student-organization' && isset($organization) && $organization->logo_path)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&lt;img src="{{ asset('storage/' . $organization->logo_path) }}" alt="Organization Logo" class="menu-logo organization-logo"&gt;<br>
+                @else<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&lt;img src="{{ asset('images/LOGO.png') }}" alt="Logo" class="menu-logo"&gt;<br>
+                @endif
+            </code>
+            
+            <p><strong>CSS Styling (homepageStudent.css):</strong></p>
+            <code style="background: #f0f0f0; padding: 10px; display: block; margin: 10px 0; border-radius: 4px;">
+                .menu-logo.organization-logo {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;border: 2px solid #f85a00;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;padding: 2px;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;background: white;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;object-fit: contain;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;box-shadow: 0 2px 8px rgba(248, 90, 0, 0.2);<br>
+                }
+            </code>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🎯 How to Test</h3>
+            <ol>
+                <li>Login as "CebuTech Multi-Faith Community" organization</li>
+                <li>Navigate to the student organization dashboard</li>
+                <li>Click on the user icon in the top-right corner</li>
+                <li>Verify that the organization logo appears with orange styling</li>
+                <li>Verify that organization name and email are displayed</li>
+            </ol>
+        </div>
+    </div>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</body>
+</html>

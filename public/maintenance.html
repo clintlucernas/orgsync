@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance | OrgSync+</title>
+    <style>
+        body {
+            background: #f4f6fb;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .logo {
+            margin-bottom: 30px;
+        }
+        .maintenance-box {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            padding: 40px 32px;
+            text-align: center;
+            max-width: 400px;
+        }
+        .maintenance-title {
+            font-size: 2rem;
+            color: #1a237e;
+            margin-bottom: 12px;
+        }
+        .maintenance-message {
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        .footer {
+            margin-top: 40px;
+            color: #888;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">
+        <img id="orgsync-logo" src="/images/LOGO.png" alt="OrgSync+ Logo" width="120" height="120">
+    </div>
+    <div class="animated-title" id="animated-title"></div>
+    <div class="maintenance-box">
+        <div class="maintenance-title">We'll be back soon!</div>
+        <div class="maintenance-message">
+            OrgSync+ is currently undergoing scheduled maintenance.<br>
+            We are working hard to improve your experience.<br>
+            Please check back later.
+        </div>
+    </div>
+    <div class="footer">
+        &copy; 2025 OrgSync+ | All rights reserved.
+    </div>
+    <style>
+        body {
+            background: #f4f6fb;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .logo {
+            margin-bottom: 10px;
+        }
+        #orgsync-logo {
+            animation: bounceIn 1.2s cubic-bezier(.68,-0.55,.27,1.55) 1;
+        }
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+            70% {
+                transform: scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .animated-title {
+            font-size: 1.3rem;
+            color: #1a237e;
+            font-weight: 600;
+            margin-bottom: 28px;
+            min-height: 32px;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+        .maintenance-box {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            padding: 40px 32px;
+            text-align: center;
+            max-width: 400px;
+        }
+        .maintenance-title {
+            font-size: 2rem;
+            color: #1a237e;
+            margin-bottom: 12px;
+        }
+        .maintenance-message {
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        .footer {
+            margin-top: 40px;
+            color: #888;
+            font-size: 0.95rem;
+        }
+    </style>
+    <script>
+        // Animated typing effect for the title
+        const text = "OrgSync+: Student Organization Management System";
+        let i = 0;
+        function typeWriter() {
+            if (i <= text.length) {
+                document.getElementById("animated-title").innerHTML = text.substring(0, i);
+                i++;
+                setTimeout(typeWriter, 35);
+            }
+        }
+        window.onload = function() {
+            setTimeout(typeWriter, 600); // Start after logo animation
+        };
+    </script>

@@ -1,0 +1,691 @@
+/* --- RESET SOME DEFAULT BROWSER STYLES --- */
+@import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@300;400;500;600;700;800;900&display=swap');
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scroll-behavior: smooth;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #052e64, #003a70);
+    border-radius: 10px;
+    transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #003a70, #002147);
+    box-shadow: 0 0 10px rgba(5, 46, 100, 0.5);
+}
+  
+/* --- BODY STYLING --- */
+body {
+    font-family: 'League Spartan', sans-serif;
+    background: url("../images/CTU_BG.jpg") no-repeat center center fixed;
+    background-size: cover;
+    color: #333;
+}
+  
+/* --- NAVBAR STYLING --- */
+.navbar {
+    background: #052e64;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 20px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.navbar:hover {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+  
+/* --- LOGO SECTION --- */
+.logo-section {
+    display: flex;
+    align-items: center;
+}
+  
+.logo {
+    height: 70px;
+    margin-right: 10px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.logo:hover {
+    transform: scale(1.1) rotate(5deg);
+    filter: drop-shadow(0 4px 8px rgba(255, 255, 255, 0.3));
+}
+  
+.logo-section h1 {
+font-size: 20px;
+    font-family: 'League Spartan', sans-serif;
+    margin: 0;
+    gap: 5;
+    position: relative;
+    top: 5px;
+    
+}
+.logo-section h1 span {
+    font-weight: 700;
+  text-shadow: 0 0 2px rgba(255,255,255,0.9),
+               0 0 1px rgba(255,255,255,0.9);
+}
+ .org {
+      color: #002147; /* Navy Blue */
+    }
+    .sync {
+      color: #ff6600; /* Orange */
+    }
+
+/* search bar removed */
+.user-menu {
+  position: absolute;
+  top: 90px;
+  right: 20px;
+  width: 280px;
+  background: #7c8dc7;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  padding: 15px;
+  color: white;
+  font-family: 'League Spartan', sans-serif;
+  z-index: 999999;
+
+  /* Default visible state */
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Hidden state (still in DOM but invisible + non-clickable) */
+.user-menu.hidden {
+  opacity: 0;
+  transform: translateY(-20px) scale(0.9);
+  pointer-events: none;
+}
+
+/* Force user menu and all its children to be clickable */
+.user-menu:not(.hidden),
+.user-menu:not(.hidden) *,
+.user-menu button,
+.user-menu form,
+.user-menu .logout-btn,
+.user-menu .user-links,
+.user-menu .user-links li,
+.user-menu .user-header,
+.user-menu .org-info {
+  pointer-events: auto !important;
+  z-index: 999999 !important;
+}
+
+/* Ensure user menu items are interactive */
+.user-menu .user-links li {
+  cursor: pointer !important;
+  position: relative !important;
+  z-index: 1000000 !important;
+  pointer-events: auto !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.user-menu .user-links li:hover {
+  background: rgba(255,255,255,0.2) !important;
+  border-radius: 8px !important;
+  transform: scale(1.02) !important;
+  transition: all 0.2s ease !important;
+}
+
+.user-menu .user-links li:active {
+  background: rgba(255,255,255,0.3) !important;
+  transform: scale(0.98) !important;
+}
+
+/* Debug: Make sure menu is always on top */
+.user-menu:not(.hidden) {
+  z-index: 9999999 !important;
+  position: fixed !important;
+  pointer-events: auto !important;
+}
+
+/* Ensure logout button is always clickable */
+.user-menu .logout-btn {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  z-index: 10000000 !important;
+  position: relative !important;
+  background: #dc3545 !important;
+  color: white !important;
+  border: none !important;
+  padding: 12px 24px !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  margin-top: 15px !important;
+  width: 100% !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  overflow: hidden !important;
+}
+
+.user-menu .logout-btn::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.3) !important;
+  transform: translate(-50%, -50%) !important;
+  transition: width 0.6s, height 0.6s !important;
+}
+
+.user-menu .logout-btn:hover::before {
+  width: 300px !important;
+  height: 300px !important;
+}
+
+.user-menu .logout-btn:hover {
+  background: #c82333 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4) !important;
+}
+
+.user-menu .logout-btn:active {
+  transform: scale(0.95) !important;
+}
+/* --- Header section (logo + org info) --- */
+.user-header {
+  display: flex;             /* put logo + text side by side */
+  align-items: center;       /* vertically centered */
+  gap: 10px;                 /* space between logo and text */
+}
+
+.menu-logo {
+  width: 40px;               /* small circle logo */
+  height: 40px;
+  border-radius: 50%;        /* makes it round */
+  background: white;
+  object-fit: cover;         /* ensures image fills the circle */
+}
+
+/* Organization logo styling in user menu */
+.menu-logo.organization-logo {
+  border: none;               /* No border */
+  padding: 0;                 /* No padding */
+  background: white;          /* White background */
+  object-fit: contain;        /* Maintain aspect ratio */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+}
+
+.org-info h3 {
+  font-size: 16px;           /* slightly larger for org name */
+  margin: 0;
+}
+
+.org-info p {
+  font-size: 12px;           /* smaller for email */
+  margin: 0;
+  opacity: 0.9;
+}
+
+/* --- Links section --- */
+.user-links {
+  list-style: none;          /* removes default bullet points */
+  margin: 15px 0;
+  padding: 0;
+}
+
+.user-links li {
+  padding: 10px 5px;
+  cursor: pointer;           /* makes it feel clickable */
+  display: flex;             /* icon + text inline */
+  align-items: center;
+  gap: 8px;                  /* space between icon and text */
+}
+
+.user-links li:hover {
+  background: rgba(255,255,255,0.1); /* highlight effect */
+  border-radius: 8px;
+}
+
+/* --- Logout button --- */
+.logout-btn {
+  width: 100%;               /* full width button */
+  padding: 10px;
+  background: #e63946;       /* red background */
+  border: none;
+  border-radius: 20px;       /* rounded pill style */
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #c92634;       /* darker red on hover */
+}
+.modal {
+  display: none; /* hidden by default */
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: #fff;
+  padding: 20px;
+  border-radius: 15px;
+  text-align: center;
+  width: 300px;
+  color: black;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.modal-actions {
+  margin-top: 15px;
+}
+
+.confirm-btn {
+  background: #f85a00;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+
+.confirm-btn:hover {
+  background: darkorange;
+}
+
+.cancel-btn {
+  background: #ccc;
+  color: black;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cancel-btn:hover {
+  background: #bbb;
+}
+
+/* --- NAVBAR ICONS --- */
+.nav-icons {
+    display: flex;
+    gap: 15px;
+}
+  
+.icon {
+    height: 28px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.icon:hover {
+    transform: scale(1.15) rotate(5deg);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+}
+
+/* Organization icon in header */
+.icon.organization-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    object-fit: cover;
+    background: white;
+    padding: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.icon.organization-icon:hover {
+    transform: scale(1.15) rotate(5deg);
+    box-shadow: 0 6px 20px rgba(248, 90, 0, 0.5);
+}
+
+.icon.organization-icon:active {
+    transform: scale(0.95);
+}
+
+/* --- NOTIFICATION BELL & BADGE --- */
+.icon-bell {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: red;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 50%;
+    padding: 2px 6px;
+    line-height: 1;
+    min-width: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* --- DROPDOWN NOTIF PANEL --- */
+.notif-dropdown {
+    display: none;
+    position: absolute;
+    right: 10px;
+    top: 60px;
+    background: #7f92c4;
+    min-width: 500px;
+    max-width: 500px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    padding: 20px;
+    z-index: 100;
+}
+
+.notif-dropdown.show {
+    display: block;
+}
+
+.notif-title {
+    font-size: 16px;
+    color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.notif-item {
+    background: #ffffff;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.notif-item:hover {
+    background: #ffffff;
+}
+
+.notif-item span {
+    display: block;
+    font-size: 14px;
+    color: #222;
+}
+
+.notif-item small {
+    font-size: 12px;
+    color: #666;
+}
+
+/* --- ORANGE TOP BAR (MENU) --- */
+.topbar {
+    position:sticky;   /* stays at top of sidebar */
+    top: 0;
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 2;
+}
+
+.topbar .menu-toggle {
+    background: none;
+    border: none;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    transition: opacity 0.3s ease;
+}
+
+/* Display adjustments for menu label and icon */
+.topbar .menu-toggle:hover {
+  opacity: 0.8;
+}
+
+.topbar .menu-toggle .menu-label {
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.topbar .menu-toggle .menu-icon {
+  font-size: 18px;
+}
+
+/* When the sidebar is collapsed, hide the 'MENU' label and center the icon */
+.sidebar.collapsed .topbar .menu-toggle .menu-label {
+  display: none;
+}
+.sidebar.collapsed .topbar .menu-toggle .menu-icon {
+  display: inline-block;
+}
+  
+/* --- SIDEBAR --- */
+.sidebar {
+  position: fixed;
+  top: 80px; /* height of navbar */
+  left: 0;
+  width: 240px;
+  height: calc(100vh - 80px);
+  background: linear-gradient(135deg, #1e3a8a, #1e40af);
+  box-shadow: rgba(0,0,0,0.2) 2px 0px 5px;
+  transition: width 0.3s ease, transform 0.3s ease;
+  z-index: 1000;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+  
+.sidebar.hidden { transform: translateX(-100%); }
+.sidebar.collapsed { width: 100px; }
+  
+/* Sidebar Menu */
+.sidebar ul { 
+    list-style: none; 
+    margin-top: 5px;   /* prevents overlap with topbar */
+}
+.sidebar ul li { border-bottom: 1px solid rgba(0,0,0,0.05); }
+  
+.sidebar ul li a {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #ffffff !important;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.2s ease;
+    white-space: nowrap;
+    gap: 8px;
+}
+  
+.sidebar ul li a:hover { background: rgba(255, 255, 255, 0.1); }
+  
+.sidebar ul li a span {
+    transition: opacity 0.3s ease, width 0.3s ease;
+}
+  
+.sidebar.collapsed ul li a span {
+    opacity: 0; 
+    width: 0; 
+    overflow: hidden;
+}
+.sidebar .dropdown-content li a {
+    color: #ffffff !important;
+}
+
+/* Keep hover readable */
+.sidebar .dropdown-content li a:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff !important;
+}
+/* Dropdown in Sidebar */
+.dropdown-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+    background: rgba(0, 0, 0, 0.2);
+}
+  
+.dropdown-content.open { max-height: 500px; background: rgba(0, 0, 0, 0.2);  }
+  
+/* Make only Operations submenu text white */
+.dropdown-content li a {
+  padding: 10px 25px;
+  color: #ffffff !important;   /* submenu text/icons should be white on dark sidebar */
+  font-size: 14px;
+}
+
+.dropdown-content li a:hover {
+  background: rgba(255, 255, 255, 0.1); /* subtle blue highlight on hover */
+  color: #ffffff !important;
+}
+/* --- MAIN SECTION --- */
+.main-section {
+    margin-left: 240px;
+    padding: 20px;
+    padding-top: 100px; /* Add top padding to account for fixed navbar */
+    transition: margin-left 0.3s ease;
+}
+  
+.sidebar.collapsed ~ .main-section { margin-left: 60px; }
+
+/* --- MAIN CONTENT --- */
+.main-content {
+    margin-left: 240px;
+    padding-top: 100px; /* Add top padding to account for fixed navbar */
+    min-height: calc(100vh - 100px);
+}
+  
+/* --- QUOTE --- */
+.quote {
+  position: fixed;
+  right: 20px;
+  top: 150px;
+  font-size: 25px;
+  color: #002147;
+  font-weight: bolder;
+  margin-right: 1%;
+  text-shadow: 0 0 3px wheat;
+  font-style: italic;
+  max-width: 700px;
+  text-align: right;
+  letter-spacing: 2px;
+  z-index: 1000; /* base level, below the user menu */
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+/* When user menu is active, ensure the quote is visually pushed behind
+   and nudged so it doesn't overlap the modal */
+body.user-menu-active .quote {
+  z-index: 500; /* lower than the modal's z-index */
+  opacity: 0; /* fade out completely while menu is active */
+  transform: translateX(-20px) scale(0.98);
+  visibility: hidden; /* remove from visual flow for accessibility */
+}
+
+/* Ensure the user menu/modal always sits above the quote */
+.user-menu {
+  z-index: 2000;
+}
+
+/* --- script --- */
+/* Sidebar collapsed state - icons only */
+.sidebar.collapsed {
+    width: 90px; /* just enough for icons */
+}
+
+/* Center icons vertically & horizontally */
+.sidebar.collapsed ul li a {
+    justify-content: center;
+    padding: 20px; /* tight box */
+}
+
+/* Hide labels when collapsed */
+.sidebar.collapsed ul li a span {
+    display: none;
+}
+
+/* Dropdown content collapsed - icons only */
+.sidebar.collapsed .dropdown-content li a {
+    justify-content: center;
+    padding: 12px;
+}
+
+.sidebar.collapsed .dropdown-content li a span {
+    display: none;
+}
+
+/* Push Active Events and Generate Report to background when user menu is active */
+body.user-menu-active .stat-card,
+body.user-menu-active .section-card,
+body.user-menu-active .sas-actions,
+body.user-menu-active .dashboard-stats,
+body.user-menu-active .action-btn {
+    z-index: 1 !important;
+    opacity: 0.4 !important;
+    filter: blur(2px) !important;
+    transition: opacity 0.3s ease, filter 0.3s ease, z-index 0s;
+    position: relative;
+}
+
+/* Ensure main content goes to background when user menu is displayed */
+body.user-menu-active .main-content {
+    z-index: 1 !important;
+    position: relative;
+}
+
+/* User menu overlay effect - Higher z-index */
+body.user-menu-active::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.2);
+    z-index: 100000;
+    pointer-events: none;
+}
+
+/* Ensure user menu is always on top */
+.user-menu {
+    position: fixed !important;
+}
+
+/* Additional specific selectors for admin dashboard elements */
+body.user-menu-active .dashboard-content,
+body.user-menu-active .admin-section,
+body.user-menu-active .sas-administrative-actions {
+    z-index: 1 !important;
+    opacity: 0.4 !important;
+    filter: blur(2px) !important;
+}

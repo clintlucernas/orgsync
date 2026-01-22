@@ -1,0 +1,54 @@
+/* Leaderboard Styles */
+body {
+    background-color: #f5f7fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.leaderboard-container {
+    width: 85%;
+    margin: 40px auto;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+    background: #fff;
+}
+
+.leaderboard-header {
+    background-color: #f97316;
+    padding: 16px 20px;
+}
+
+.leaderboard-title {
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+.leaderboard-table thead {
+    background-color: #1e3a8a;
+    color: #fff;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+    padding: 14px 18px;
+    font-size: 15px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.leaderboard-table tbody tr:nth-child(odd) {
+    background-color: #f9fafb;
+}
+
+.leaderboard-table tbody tr:hover {
+    background-color: #e0f2fe;
+    transition: background 0.3s ease;
+}

@@ -1,0 +1,4 @@
+{
+    // Enable Python extension to inject environment variables from .env files into terminals
+    "python.terminal.useEnvFile": true
+}

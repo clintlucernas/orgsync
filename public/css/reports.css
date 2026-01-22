@@ -1,0 +1,49 @@
+/* Reports Styles */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+    margin: 0;
+    padding: 2em;
+}
+
+h2 {
+    color: #1e3a8a;
+    text-align: center;
+    margin-bottom: 1em;
+}
+
+.dashboard-cards {
+    display: flex;
+    gap: 1em;
+    flex-wrap: wrap;
+    margin-bottom: 2em;
+}
+
+.dashboard-cards .card {
+    flex: 1 1 48%;
+    min-width: 300px;
+}
+
+canvas {
+    border-radius: 12px;
+    background-color: #fff;
+    padding: 1em;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    height: 300px !important;
+}
+
+.filters {
+    margin-bottom: 1em;
+    text-align: center;
+}
+.filters label {
+    font-weight: bold;
+    margin-right: 1em;
+    color: #1e3a8a;
+}
+.filters input[type="date"] {
+    padding: 0.4em 0.6em;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+}

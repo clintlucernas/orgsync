@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organization Icon Test</title>
+    <link rel="stylesheet" href="css/homepageStudent.css">
+    <style>
+        .test-container {
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+            font-family: Arial, sans-serif;
+        }
+        .demo-header {
+            background: #002b5c;
+            padding: 15px 20px;
+            color: white;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .demo-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .before-after {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .comparison-box {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #ddd;
+        }
+        .icon-demo {
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🎯 Organization Icon Implementation Test</h1>
+        
+        <div class="demo-section">
+            <h3>📱 Header Icon Replacement</h3>
+            <p>The user icon in the top-right corner of the student organization dashboard now shows the organization logo:</p>
+            
+            <div class="demo-header">
+                <div>
+                    <strong>Student Organization Dashboard</strong>
+                    <br><small>CebuTech Multi-Faith Community</small>
+                </div>
+                <div class="icon-demo">
+                    <img src="storage/organization_logos/1762173315_CMFC_organizationlogo.png" 
+                         alt="Organization Profile" 
+                         class="icon organization-icon">
+                </div>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🔄 Before vs After Comparison</h3>
+            <div class="before-after">
+                <div class="comparison-box">
+                    <h4>❌ Before (Generic User Icon)</h4>
+                    <img src="images/ICONS/USER ICON.png" 
+                         alt="Generic User Icon" 
+                         class="icon"
+                         style="height: 40px;">
+                    <p><small>Standard user icon for all users</small></p>
+                </div>
+                <div class="comparison-box">
+                    <h4>✅ After (Organization Logo)</h4>
+                    <img src="storage/organization_logos/1762173315_CMFC_organizationlogo.png" 
+                         alt="Organization Icon" 
+                         class="icon organization-icon">
+                    <p><small>Custom organization logo with orange styling</small></p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🎨 Visual Features</h3>
+            <ul>
+                <li>✅ <strong>Orange Border:</strong> Matches the application's color theme (#f85a00)</li>
+                <li>✅ <strong>Circular Design:</strong> Consistent with modern UI standards</li>
+                <li>✅ <strong>Hover Effects:</strong> Smooth scaling and enhanced shadow on hover</li>
+                <li>✅ <strong>Fallback Support:</strong> Shows generic user icon if no organization logo</li>
+                <li>✅ <strong>Responsive:</strong> Maintains proper size and quality across devices</li>
+            </ul>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🔧 Technical Implementation</h3>
+            
+            <h4>Header Icon Logic:</h4>
+            <code style="background: #f0f0f0; padding: 10px; display: block; margin: 10px 0; border-radius: 4px;">
+                @if(request()->route()->getName() == 'dashboard.student-organization' && isset($organization) && $organization->logo_path)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&lt;img src="{{ asset('storage/' . $organization->logo_path) }}" alt="Organization Profile" class="icon organization-icon"&gt;<br>
+                @else<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&lt;img src="{{ asset('images/ICONS/USER ICON.png') }}" alt="User Profile" class="icon"&gt;<br>
+                @endif
+            </code>
+            
+            <h4>CSS Styling:</h4>
+            <code style="background: #f0f0f0; padding: 10px; display: block; margin: 10px 0; border-radius: 4px;">
+                .icon.organization-icon {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;width: 40px; height: 40px;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;border-radius: 50%;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;border: 2px solid #f85a00;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;object-fit: cover;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;background: white;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;padding: 2px;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;box-shadow: 0 2px 8px rgba(248, 90, 0, 0.3);<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;transition: transform 0.2s ease;<br>
+                }
+            </code>
+        </div>
+        
+        <div class="demo-section">
+            <h3>🎯 Complete User Experience</h3>
+            <p>Now when organizations use their dashboard:</p>
+            <ol>
+                <li><strong>Header Icon:</strong> Shows their organization logo in top-right corner</li>
+                <li><strong>User Menu:</strong> Displays organization logo, name, and email when clicked</li>
+                <li><strong>Visual Consistency:</strong> Both locations use the same orange theme styling</li>
+                <li><strong>Brand Identity:</strong> Organizations see their own branding throughout the interface</li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>

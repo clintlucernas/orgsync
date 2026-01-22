@@ -1,0 +1,1936 @@
+@extends('layouts.dashboard')
+
+@section('title', 'College Dean Dashboard | OrgSync+')
+@section('dashboard-title', 'College Dean Dashboard')
+
+@section('sidebar')
+@include('partials.dean-sidebar')
+@endsection
+
+@section('main-content')
+
+<!-- Dashboard Section -->
+<div id="dashboard" class="dashboard-content">
+    <div class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-tachometer-alt"></i> College Dashboard Overview</h3>
+            <div class="live-data-indicator">
+                <span class="live-indicator"></span>
+                <small>Real-time Data</small>
+                <div class="data-timestamp" id="lastUpdated">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="fas fa-building"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>{{ $collegeOrgs ?? 0 }}</h4>
+                    <p>Total Organizations</p>
+                </div>
+            </div>
+
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>{{ $activeOrgs ?? 0 }}</h4>
+                    <p>Active Organizations</p>
+                </div>
+            </div>
+
+            <div class="stat-card warning">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>{{ $pendingApps ?? 0 }}</h4>
+                    <p>Pending Applications</p>
+                </div>
+            </div>
+
+            <div class="stat-card danger">
+                <div class="stat-icon">
+                    <i class="fas fa-file-signature"></i>
+                </div>
+                <div class="stat-content">
+                    <h4 id="deanPendingDocsCount">0</h4>
+                    <p>Pending Documents</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h4>Organization Types Distribution</h4>
+                </div>
+                <div class="chart-body">
+                    <canvas id="orgTypesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h4>Monthly Activity Trend</h4>
+                </div>
+                <div class="chart-body">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="activity-section">
+            <div class="section-header">
+                <h4><i class="fas fa-history"></i> Recent Activities</h4>
+            </div>
+            <div class="activity-feed">
+                <div class="activity-item">
+                    <div class="activity-icon success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <p class="activity-text">Science Club application approved</p>
+                        <small class="activity-time">30 minutes ago</small>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon primary">
+                        <i class="fas fa-plus-circle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <p class="activity-text">New organization application received</p>
+                        <small class="activity-time">2 hours ago</small>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <p class="activity-text">Missing report submission deadline</p>
+                        <small class="activity-time">1 day ago</small>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon info">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <div class="activity-content">
+                        <p class="activity-text">Engineering Society updated officers</p>
+                        <small class="activity-time">2 days ago</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approvals Section -->
+<div id="approvals" class="dashboard-content" style="display: none;">
+    <div id="approvalsSection" class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-check-circle"></i> Approval Management Center</h3>
+            <div class="live-data-indicator">
+                <span class="live-indicator"></span>
+                <small>Real-time Data</small>
+                <div class="data-timestamp" id="lastUpdatedApprovals">Loading...</div>
+            </div>
+            <div class="header-actions">
+                <button id="refreshApprovalsBtn" class="btn btn-secondary">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <select id="approvalStatusFilter" class="filter-select">
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Approval Tabs -->
+        <div class="approval-tabs">
+            <nav class="tab-nav">
+                <button class="tab-button active" data-tab="organization-applications">
+                    <i class="fas fa-building"></i>
+                    Organization Applications
+                    <span class="badge" id="orgAppsCount">{{ $pendingApps ?? 0 }}</span>
+                </button>
+                <button class="tab-button" data-tab="event-documents">
+                    <i class="fas fa-calendar"></i>
+                    Event Documents
+                    <span class="badge" id="eventDocsCount">0</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Organization Applications Tab -->
+        <div class="tab-content active" id="organization-applications">
+            <div class="tab-header">
+                <h4>Organization Applications Pending Approval</h4>
+                <div class="approval-filters">
+                    <input type="text" id="orgSearch" placeholder="Search organizations..." class="search-input">
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="data-table" id="organizationAppsTable">
+                    <thead>
+                        <tr>
+                            <th>Organization Name</th>
+                            <th>Abbreviation</th>
+                            <th>Type</th>
+                            <th>President</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if(isset($organizations) && $organizations->count() > 0)
+                            @foreach($organizations as $org)
+                            @if($org->orgs_status == 'pending')
+                            <tr data-status="{{ $org->orgs_status }}">
+                                <td>
+                                    <strong>{{ $org->orgs_displayed_name ?? $org->orgs_name }}</strong>
+                                </td>
+                                <td>{{ $org->orgs_acronym }}</td>
+                                <td>{{ $org->orgs_type }}</td>
+                                <td>{{ $org->president_name ?? 'Not Assigned' }}</td>
+                                <td>
+                                    <span class="status-badge warning">
+                                        Pending
+                                    </span>
+                                </td>
+                                <td>{{ $org->created_at ? $org->created_at->format('M d, Y') : 'N/A' }}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <a href="{{ route('organizations.show', $org->orgs_id) }}" class="btn-icon btn-primary" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <button class="btn-icon btn-success" onclick="approveOrg('{{ $org->orgs_id }}')" title="Approve">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button class="btn-icon btn-danger" onclick="rejectOrg('{{ $org->orgs_id }}')" title="Reject">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endif
+                            @endforeach
+                        @else
+                            <tr>
+                                <td colspan="7" class="text-center">
+                                    <div class="empty-state">
+                                        <i class="fas fa-inbox"></i>
+                                        <p>No pending organization applications</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Event Documents Tab -->
+        <div class="tab-content" id="event-documents">
+            <div class="tab-header">
+                <h4>Event Document Approvals</h4>
+                <p class="tab-description">Review and approve organization event documents with digital signatures</p>
+            </div>
+            
+            <div class="table-container">
+                <table class="data-table" id="deanPendingDocumentsTable">
+                    <thead>
+                        <tr>
+                            <th>Document Type</th>
+                            <th>Event Name</th>
+                            <th>Organization</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                <i class="fas fa-spinner fa-spin"></i> Loading pending documents...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Organizations Section -->
+<div id="organizations" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-building"></i> College Organizations</h3>
+            <div class="header-actions">
+                <button id="refreshOrgsBtn" class="btn btn-secondary">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="filter-btn active" data-filter="all">
+                <i class="fas fa-th"></i> All
+            </button>
+            <button class="filter-btn" data-filter="active">
+                <i class="fas fa-check-circle"></i> Active
+            </button>
+            <button class="filter-btn" data-filter="pending">
+                <i class="fas fa-clock"></i> Pending
+            </button>
+            <button class="filter-btn" data-filter="inactive">
+                <i class="fas fa-ban"></i> Inactive
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table class="data-table" id="organizationsTable">
+                <thead>
+                    <tr>
+                        <th>Organization</th>
+                        <th>Type</th>
+                        <th>Adviser</th>
+                        <th>Members</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if(isset($organizations) && $organizations->count() > 0)
+                        @foreach($organizations as $org)
+                        <tr data-status="{{ $org->orgs_status }}">
+                            <td>
+                                <div class="org-cell">
+                                    <strong>{{ $org->orgs_displayed_name ?? $org->orgs_name }}</strong>
+                                    <small>{{ $org->orgs_acronym }}</small>
+                                </div>
+                            </td>
+                            <td>{{ $org->orgs_type }}</td>
+                            <td>{{ $org->adviser_name ?? 'Not Assigned' }}</td>
+                            <td>{{ $org->members_count ?? 0 }}</td>
+                            <td>
+                                <span class="status-badge {{ $org->orgs_status == 'active' ? 'success' : ($org->orgs_status == 'pending' ? 'warning' : 'secondary') }}">
+                                    {{ ucfirst($org->orgs_status) }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="{{ route('organizations.show', $org->orgs_id) }}" class="btn-icon btn-primary" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    @if($org->orgs_status == 'pending')
+                                    <button class="btn-icon btn-success" onclick="approveOrg('{{ $org->orgs_id }}')" title="Approve">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button class="btn-icon btn-danger" onclick="rejectOrg('{{ $org->orgs_id }}')" title="Reject">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    @else
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="empty-state">
+                                    <i class="fas fa-building"></i>
+                                    <p>No organizations found in your college</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endif
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Accreditation Section -->
+<div id="accreditation" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-certificate"></i> Accreditation Status</h3>
+        </div>
+        
+        <div class="content-placeholder">
+            <i class="fas fa-certificate fa-3x"></i>
+            <p>Accreditation status and management will be displayed here.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Requirements Section -->
+<div id="requirements" class="dashboard-content" style="display: none;">
+    @include('requirements.index-content')
+</div>
+
+<!-- Operations: Announcement Section -->
+<div id="announcement" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-bullhorn"></i> Announcements</h3>
+        </div>
+        <div id="announcements-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading announcements...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Calendar Section -->
+<div id="calendar" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header">
+            <h3><i class="fas fa-calendar-alt"></i> Calendar</h3>
+        </div>
+        <div id="calendar-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading calendar...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Events Section -->
+<div id="events" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px;">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600;"><i class="fas fa-calendar-check"></i> Event Management</h3>
+            <button type="button" class="btn btn-primary" onclick="openEventsHubModal()">
+                <i class="fas fa-expand"></i> Open Events Hub
+            </button>
+        </div>
+        <div id="events-hub-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading events...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Finance Section -->
+<div id="finance" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px;">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600;"><i class="fas fa-coins"></i> Finance</h3>
+            <button type="button" class="btn btn-primary" onclick="openFinanceReportsModal()">
+                <i class="fas fa-expand"></i> Open Finance Reports
+            </button>
+        </div>
+        <div id="finance-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading finance data...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Leaderboard Section -->
+<div id="leaderboard" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div id="standalone-leaderboard-container">
+            <p class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading leaderboard...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Organizations Section (under Operations) -->
+<div id="dean-organizations" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px;">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600;"><i class="fas fa-building"></i> Organizations Management</h3>
+            <button class="btn btn-secondary" onclick="loadDeanOrganizations()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+        <div id="dean-organizations-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading organizations...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Reports Section -->
+<div id="reports" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header" style="border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px;">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600;"><i class="fas fa-chart-bar"></i> Reports & Analytics</h3>
+        </div>
+        <div id="analytics-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading analytics...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Operations: Requests Section -->
+<div id="requests" class="dashboard-content" style="display: none;">
+    <div class="content-section full-width">
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px;">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600;"><i class="fas fa-file-alt"></i> Event & Document Requests</h3>
+            <button class="btn btn-secondary" onclick="loadDeanRequests()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+        <div id="dean-requests-container">
+            <p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading requests...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Approval Modal -->
+<div class="modal fade" id="approvalModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Organization Approval</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to approve this organization?</p>
+                <div class="form-group">
+                    <label for="approvalNotes">Approval Notes (Optional)</label>
+                    <textarea class="form-control" id="approvalNotes" rows="3" placeholder="Add any notes or comments..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="confirmApproval">Approve</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Events Hub Modal -->
+<div class="modal fade" id="eventsHubModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%; margin: 20px auto;">
+        <div class="modal-content" style="height: 90vh;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #002766 0%, #004085 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-calendar-check"></i> Events Hub</h5>
+                <button type="button" class="close" data-dismiss="modal" style="color: white; opacity: 1;">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" style="padding: 0; overflow: hidden;">
+                <iframe id="eventsHubIframe" src="" style="width: 100%; height: calc(90vh - 60px); border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Finance Reports Modal -->
+<div class="modal fade" id="financeReportsModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%; margin: 20px auto;">
+        <div class="modal-content" style="height: 90vh;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #28a745 0%, #218838 100%); color: white;">
+                <h5 class="modal-title"><i class="fas fa-coins"></i> Finance Reports</h5>
+                <button type="button" class="close" data-dismiss="modal" style="color: white; opacity: 1;">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" style="padding: 0; overflow: hidden;">
+                <iframe id="financeReportsIframe" src="" style="width: 100%; height: calc(90vh - 60px); border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+@endsection
+
+@push('styles')
+<style>
+:root {
+    --accent: #1177bb;
+    --bg: #f7fbfd;
+    --primary: #0a567f;
+    --success: #28a745;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --info: #17a2b8;
+    --secondary: #6c757d;
+}
+
+/* Main Content Layout */
+.main-content {
+    margin-left: 250px;
+    margin-top: 80px;
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+}
+
+.sas-sidebar.collapsed + .main-content {
+    margin-left: 60px;
+}
+
+/* Dashboard Content Sections */
+.dashboard-content {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Content Section */
+.content-section {
+    background: transparent;
+}
+
+.content-section.full-width {
+    width: 100%;
+}
+
+/* Section Header */
+.section-header {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 20px 30px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.section-header h3 {
+    margin: 0;
+    color: #002b5c;
+    font-size: 1.5rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-header h3 i {
+    color: #007bff;
+}
+
+.section-header h4 {
+    margin: 0;
+    color: #333;
+    font-size: 1.2rem;
+}
+
+/* Live Data Indicator */
+.live-data-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #666;
+}
+
+.live-indicator {
+    width: 8px;
+    height: 8px;
+    background: #28a745;
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.6;
+        transform: scale(1.2);
+    }
+}
+
+.data-timestamp {
+    font-size: 0.85rem;
+    color: #666;
+}
+
+/* Header Actions */
+.header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stat-card:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.stat-card.primary .stat-icon {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+}
+
+.stat-card.success .stat-icon {
+    background: linear-gradient(135deg, #28a745, #1e7e34);
+}
+
+.stat-card.warning .stat-icon {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+}
+
+.stat-card.danger .stat-icon {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.stat-icon i {
+    font-size: 1.8rem;
+    color: white;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-content h4 {
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 0 0 5px 0;
+    color: #333;
+}
+
+.stat-content p {
+    margin: 0;
+    color: #666;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Charts Grid */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.chart-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.chart-header {
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f1f3f5;
+}
+
+.chart-header h4 {
+    margin: 0;
+    color: #333;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.chart-body {
+    height: 300px;
+    position: relative;
+}
+
+/* Activity Section */
+.activity-section {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.activity-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 12px;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.activity-item:hover {
+    background: #f8f9fa;
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: white;
+}
+
+.activity-icon.success {
+    background: #28a745;
+}
+
+.activity-icon.primary {
+    background: #007bff;
+}
+
+.activity-icon.warning {
+    background: #ffc107;
+}
+
+.activity-icon.info {
+    background: #17a2b8;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-text {
+    margin: 0 0 5px 0;
+    color: #333;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.activity-time {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+/* Approval Tabs */
+.approval-tabs {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.tab-nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tab-button {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    color: #495057;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.tab-button::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 3px;
+    background: #007bff;
+    transform: translateX(-50%);
+    transition: width 0.3s ease;
+}
+
+.tab-button:hover {
+    background: #e9ecef;
+    border-color: #adb5bd;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tab-button:hover::after {
+    width: 80%;
+}
+
+.tab-button.active {
+    background: #007bff;
+    border-color: #007bff;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.tab-button.active::after {
+    width: 100%;
+    background: white;
+}
+
+.tab-button .badge {
+    background: rgba(0, 0, 0, 0.1);
+    color: #495057;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+}
+
+.tab-button.active .badge {
+    background: rgba(255, 255, 255, 0.3);
+    color: white;
+}
+
+/* Tab Content */
+.tab-content {
+    display: none;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.tab-header {
+    margin-bottom: 20px;
+}
+
+.tab-header h4 {
+    margin: 0 0 5px 0;
+    color: #333;
+    font-size: 1.2rem;
+}
+
+.tab-description {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 5px 0 0 0;
+}
+
+/* Approval Filters */
+.approval-filters {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* Filter Tabs (for Organizations) */
+.filter-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.filter-btn {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #e9ecef;
+    color: #495057;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+}
+
+.filter-btn:hover {
+    background: #f8f9fa;
+    border-color: #adb5bd;
+    transform: translateY(-2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.filter-btn.active {
+    background: #007bff;
+    border-color: #007bff;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+/* Table Container */
+.table-container {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.data-table th,
+.data-table td {
+    padding: 15px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #333;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.data-table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.data-table tbody tr:hover {
+    background-color: #f0f8ff;
+    transform: scale(1.005);
+}
+
+.org-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.org-cell strong {
+    color: #333;
+    font-size: 0.95rem;
+}
+
+.org-cell small {
+    color: #666;
+    font-size: 0.8rem;
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 5px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    display: inline-block;
+}
+
+.status-badge.success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-badge.warning {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-badge.danger {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-badge.secondary {
+    background: #e2e3e5;
+    color: #495057;
+}
+
+.status-badge.primary {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+
+.btn-icon {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.btn-icon.btn-primary {
+    background: #007bff;
+    color: white;
+}
+
+.btn-icon.btn-primary:hover {
+    background: #0056b3;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
+}
+
+.btn-icon.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-icon.btn-success:hover {
+    background: #1e7e34;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+.btn-icon.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-icon.btn-danger:hover {
+    background: #c82333;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+}
+
+/* Buttons */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #545b62;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #1e7e34;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+/* Search and Filter Inputs */
+.search-input {
+    padding: 10px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    min-width: 250px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.filter-select {
+    padding: 10px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    min-width: 150px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    color: #ccc;
+    margin-bottom: 20px;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    margin: 10px 0;
+}
+
+/* Content Placeholder */
+.content-placeholder {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.content-placeholder i {
+    font-size: 4rem;
+    color: #007bff;
+    margin-bottom: 20px;
+    opacity: 0.7;
+}
+
+.content-placeholder p {
+    color: #666;
+    font-size: 1.1rem;
+    margin: 10px 0;
+}
+
+/* Utility Classes */
+.text-center {
+    text-align: center;
+}
+
+/* SAS Admin Sidebar Uniform Design */
+.sas-sidebar {
+    position: fixed !important;
+    top: 80px !important;
+    left: 0 !important;
+    width: 260px !important;
+    height: calc(100vh - 80px) !important;
+    background: linear-gradient(135deg, #1e3a8a, #1e40af) !important;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1) !important;
+    z-index: 999 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    transition: all 0.3s ease !important;
+}
+
+/* Collapsed State */
+.sas-sidebar.collapsed {
+    width: 60px !important;
+}
+
+.sas-sidebar.collapsed .menu-label {
+    display: none !important;
+}
+
+.sas-sidebar.collapsed .nav-text {
+    display: none !important;
+}
+
+.sas-sidebar.collapsed .nav-link {
+    padding: 15px 10px !important;
+    justify-content: center !important;
+}
+
+.sas-sidebar.collapsed .nav-icon {
+    margin-right: 0 !important;
+}
+
+.sas-sidebar.collapsed .submenu-arrow {
+    display: none !important;
+}
+
+.sas-sidebar.collapsed .submenu {
+    display: none !important;
+}
+
+.sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.menu-toggle {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.menu-toggle:hover {
+    opacity: 0.8;
+    transform: translateX(5px);
+}
+
+.menu-toggle:active {
+    transform: scale(0.95);
+}
+
+.menu-icon {
+    font-size: 18px;
+    transition: transform 0.3s ease;
+}
+
+.menu-toggle:hover .menu-icon {
+    transform: rotate(90deg);
+}
+
+.sidebar-nav {
+    padding: 10px 0;
+}
+
+.nav-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-item {
+    margin: 0;
+}
+
+.nav-link {
+    display: flex !important;
+    align-items: center !important;
+    padding: 15px 20px !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+    text-decoration: none !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border-left: 3px solid transparent !important;
+    position: relative !important;
+}
+
+.nav-link::after {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    height: 100% !important;
+    width: 0 !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    transition: width 0.3s ease !important;
+    z-index: -1 !important;
+}
+
+.nav-link:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: white !important;
+    text-decoration: none !important;
+    border-left-color: rgba(255, 255, 255, 0.3) !important;
+    transform: translateX(5px) !important;
+}
+
+.nav-link:hover::after {
+    width: 100% !important;
+}
+
+.nav-link.active {
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: white !important;
+    border-left-color: #60a5fa !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+    transform: translateX(5px) !important;
+}
+
+.nav-link.active::after {
+    width: 100% !important;
+    background: rgba(96, 165, 250, 0.1) !important;
+}
+
+.nav-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 15px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-link:hover .nav-icon {
+    transform: scale(1.2) rotate(5deg);
+}
+
+.nav-link.active .nav-icon {
+    transform: scale(1.15);
+    color: #60a5fa;
+}
+
+.nav-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Scrollbar Styling */
+.sas-sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sas-sidebar::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sas-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+}
+
+.sas-sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sas-sidebar {
+        width: 240px;
+        transform: translateX(-100%);
+    }
+    
+    .sas-sidebar.active {
+        transform: translateX(0);
+    }
+    
+    .main-content {
+        margin-left: 0;
+        padding: 15px;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .header-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+    
+    .filter-tabs {
+        overflow-x: auto;
+    }
+    
+    .tab-nav {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+}
+</style>
+@endpush
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Organization type distribution chart
+    const orgTypesCtx = document.getElementById('orgTypesChart');
+    if (orgTypesCtx) {
+        new Chart(orgTypesCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Academic', 'Cultural', 'Sports', 'Religious', 'Service'],
+                datasets: [{
+                    data: [12, 8, 5, 3, 7],
+                    backgroundColor: [
+                        '#007bff',
+                        '#28a745',
+                        '#ffc107',
+                        '#dc3545',
+                        '#6f42c1'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    // Activity trend chart
+    const activityCtx = document.getElementById('activityChart');
+    if (activityCtx) {
+        new Chart(activityCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{
+                    label: 'New Applications',
+                    data: [3, 5, 2, 8, 4, 6],
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Approvals',
+                    data: [2, 4, 3, 6, 3, 5],
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    // Filter functionality
+    document.querySelectorAll('.filter-btn[data-filter]').forEach(button => {
+        button.addEventListener('click', function() {
+            const filter = this.getAttribute('data-filter');
+            const rows = document.querySelectorAll('#organizationsTable tbody tr[data-status]');
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Filter rows
+            rows.forEach(row => {
+                if (filter === 'all' || row.getAttribute('data-status') === filter) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-button[data-tab]').forEach(button => {
+        button.addEventListener('click', function() {
+            const tabId = this.getAttribute('data-tab');
+            
+            // Update active button
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Show selected tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+        });
+    });
+
+    // Load pending documents on page load
+    if (typeof loadPendingDocumentsForRole === 'function') {
+        loadPendingDocumentsForRole('deanPendingDocumentsTable', 'deanPendingDocsCount');
+    }
+    
+    // Update timestamp
+    updateTimestamp();
+    setInterval(updateTimestamp, 60000); // Update every minute
+});
+
+// Approval functions
+function approveOrg(orgId) {
+    $('#approvalModal').modal('show');
+    $('#confirmApproval').off('click').on('click', function() {
+        console.log('Approving organization:', orgId);
+        $('#approvalModal').modal('hide');
+        location.reload();
+    });
+}
+
+function rejectOrg(orgId) {
+    if (confirm('Are you sure you want to reject this organization application?')) {
+        console.log('Rejecting organization:', orgId);
+        location.reload();
+    }
+}
+
+function updateTimestamp() {
+    const now = new Date();
+    const formatted = now.toLocaleString('en-US', { 
+        month: 'short', 
+        day: 'numeric', 
+        year: 'numeric',
+        hour: '2-digit', 
+        minute: '2-digit'
+    });
+    
+    document.querySelectorAll('.data-timestamp').forEach(el => {
+        el.textContent = `Last updated: ${formatted}`;
+    });
+}
+
+// Load Leaderboard Content
+let leaderboardLoaded = false;
+function loadStandaloneLeaderboard() {
+    if (leaderboardLoaded) return;
+    
+    const container = document.getElementById('standalone-leaderboard-container');
+    if (!container) return;
+    
+    fetch('{{ route("analytics.leaderboard") }}')
+        .then(response => response.text())
+        .then(html => {
+            container.innerHTML = html;
+            leaderboardLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading leaderboard:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading leaderboard. Please try again.</div>';
+        });
+}
+
+// Load Analytics Content
+let analyticsLoaded = false;
+function loadAnalytics() {
+    if (analyticsLoaded) return;
+    
+    const container = document.getElementById('analytics-container');
+    if (!container) return;
+    
+    fetch('{{ route("analytics.dashboard") }}?section=reports')
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const content = doc.querySelector('.container-fluid') || doc.body;
+            container.innerHTML = content.innerHTML;
+            analyticsLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading analytics:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading analytics. Please try again.</div>';
+        });
+}
+
+// Load Finance Content
+let financeLoaded = false;
+function loadFinance() {
+    if (financeLoaded) return;
+    
+    const container = document.getElementById('finance-container');
+    if (!container) return;
+    
+    container.innerHTML = '<div style="text-align: center; padding: 40px;"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading finance data...</p></div>';
+    
+    fetch('{{ route("finance.reports.partial") }}')
+        .then(response => response.text())
+        .then(html => {
+            container.innerHTML = html;
+            financeLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading finance:', error);
+            container.innerHTML = '<div class="alert alert-danger" style="margin: 20px;">Error loading finance data. <a href="{{ route("finance.reports.index") }}" class="alert-link">Click here</a> to open Finance Reports directly.</div>';
+        });
+}
+
+// Load Events Content
+let eventsLoaded = false;
+function loadEvents() {
+    if (eventsLoaded) return;
+    
+    const container = document.getElementById('events-hub-container');
+    if (!container) return;
+    
+    fetch('{{ route("sas.events-hub.index") }}')
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const content = doc.querySelector('.container-fluid') || doc.querySelector('main') || doc.body;
+            container.innerHTML = content.innerHTML;
+            eventsLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading events:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading events. <a href="{{ route("sas.events-hub.index") }}" class="alert-link">Click here</a> to open Events Hub directly.</div>';
+        });
+}
+
+// Load Calendar Content
+let calendarLoaded = false;
+function loadCalendar() {
+    if (calendarLoaded) return;
+    
+    const container = document.getElementById('calendar-container');
+    if (!container) return;
+    
+    container.innerHTML = '<p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading calendar...</p>';
+    
+    fetch('{{ route("calendar.index") }}?ajax=1')
+        .then(response => response.text())
+        .then(html => {
+            container.innerHTML = html;
+            calendarLoaded = true;
+            
+            // Execute scripts that were loaded via AJAX
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(oldScript => {
+                const newScript = document.createElement('script');
+                if (oldScript.src) {
+                    newScript.src = oldScript.src;
+                } else {
+                    newScript.textContent = oldScript.textContent;
+                }
+                oldScript.parentNode.replaceChild(newScript, oldScript);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading calendar:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading calendar. Please try again.</div>';
+        });
+}
+
+// Load Announcements Content
+let announcementsLoaded = false;
+function loadAnnouncements() {
+    if (announcementsLoaded) return;
+    
+    const container = document.getElementById('announcements-container');
+    if (!container) return;
+    
+    container.innerHTML = '<p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading announcements...</p>';
+    
+    fetch('{{ route("announcements.partial") }}')
+        .then(response => response.text())
+        .then(html => {
+            container.innerHTML = html;
+            announcementsLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading announcements:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading announcements. Please try again.</div>';
+        });
+}
+
+// Load Dean Organizations Content
+let deanOrgsLoaded = false;
+function loadDeanOrganizations() {
+    const container = document.getElementById('dean-organizations-container');
+    if (!container) return;
+    
+    container.innerHTML = '<p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading organizations...</p>';
+    
+    fetch('{{ route("sas.organizations.partial") }}')
+        .then(response => response.text())
+        .then(html => {
+            container.innerHTML = html;
+            deanOrgsLoaded = true;
+            
+            // Execute any scripts in the loaded content
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                const newScript = document.createElement('script');
+                if (script.src) {
+                    newScript.src = script.src;
+                } else {
+                    newScript.textContent = script.textContent;
+                }
+                document.body.appendChild(newScript);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading organizations:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading organizations. Please try again.</div>';
+        });
+}
+
+// Load Dean Requests Content
+let deanRequestsLoaded = false;
+function loadDeanRequests() {
+    const container = document.getElementById('dean-requests-container');
+    if (!container) return;
+    
+    container.innerHTML = '<p class="text-center" style="padding: 40px 0; color: #666;"><i class="fas fa-spinner fa-spin"></i> Loading requests...</p>';
+    
+    fetch('{{ route("sas.events-hub.index") }}?partial=1')
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const content = doc.querySelector('.container-fluid') || doc.querySelector('main') || doc.body;
+            container.innerHTML = content.innerHTML;
+            deanRequestsLoaded = true;
+        })
+        .catch(error => {
+            console.error('Error loading requests:', error);
+            container.innerHTML = '<div class="alert alert-danger">Error loading requests. Please try again.</div>';
+        });
+}
+
+// Section loader based on menu clicks
+document.addEventListener('DOMContentLoaded', function() {
+    // Check URL parameters and show appropriate section
+    const urlParams = new URLSearchParams(window.location.search);
+    const section = urlParams.get('section');
+    
+    if (section === 'finance') {
+        showSection('finance');
+        loadFinance();
+    } else if (section === 'reports') {
+        showSection('reports');
+        loadAnalytics();
+    } else if (section === 'calendar') {
+        showSection('calendar');
+        loadCalendar();
+    } else if (section === 'leaderboard') {
+        showSection('leaderboard');
+        loadStandaloneLeaderboard();
+    } else if (section === 'events') {
+        showSection('events');
+        loadEvents();
+    } else if (section === 'announcement') {
+        showSection('announcement');
+        loadAnnouncements();
+    } else if (section === 'dean-organizations') {
+        showSection('dean-organizations');
+        loadDeanOrganizations();
+    } else if (section === 'requests') {
+        showSection('requests');
+        loadDeanRequests();
+    }
+    
+    document.querySelectorAll('[data-section]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            const section = this.getAttribute('data-section');
+            if (section === 'leaderboard') {
+                loadStandaloneLeaderboard();
+            } else if (section === 'reports') {
+                loadAnalytics();
+            } else if (section === 'finance') {
+                loadFinance();
+            } else if (section === 'events') {
+                loadEvents();
+            } else if (section === 'calendar') {
+                loadCalendar();
+            } else if (section === 'announcement') {
+                loadAnnouncements();
+            } else if (section === 'dean-organizations') {
+                loadDeanOrganizations();
+            } else if (section === 'requests') {
+                loadDeanRequests();
+            }
+        });
+    });
+});
+</script>
+
+<script src="{{ asset('js/document-signatures.js') }}"></script>
+
+<script>
+// Open Events Hub Modal
+function openEventsHubModal() {
+    const iframe = document.getElementById('eventsHubIframe');
+    iframe.src = '{{ route("sas.events-hub.index") }}';
+    $('#eventsHubModal').modal('show');
+}
+
+// Open Finance Reports Modal
+function openFinanceReportsModal() {
+    const iframe = document.getElementById('financeReportsIframe');
+    iframe.src = '{{ route("finance.reports.index") }}';
+    $('#financeReportsModal').modal('show');
+}
+
+// Clear iframe src when modal is closed to save memory
+$('#eventsHubModal').on('hidden.bs.modal', function () {
+    document.getElementById('eventsHubIframe').src = '';
+});
+
+$('#financeReportsModal').on('hidden.bs.modal', function () {
+    document.getElementById('financeReportsIframe').src = '';
+});
+</script>
+@endpush
