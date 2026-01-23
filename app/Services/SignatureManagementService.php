@@ -159,18 +159,19 @@ class SignatureManagementService
                         $this->getRoleLabel($signatoryRole),
                         $userName,
                         now()->format('M d, Y'),
-                        $signatoryRole
+                        $signatoryRole,
+                        false // uploaded/digital signature image -> do not include name/date under image
                     );
-                    
+
                     if ($signedPath) {
-                        // Update document path to signed version
+                        // Update the document record with the signed path
                         DB::table('event_documents')
                             ->where('id', $document->id)
                             ->update([
-                                'file_path' => $signedPath,
+                                'signed_file_path' => $signedPath,
                                 'updated_at' => now()
                             ]);
-                            
+
                         $processedDocs[] = [
                             'document_id' => $document->id,
                             'signed_path' => $signedPath,
@@ -380,7 +381,7 @@ class SignatureManagementService
     /**
      * Apply signature to document with role-based positioning
      */
-    private function applySignatureToDocument($documentPath, $signatureImagePath, $roleLabel, $signerName, $date, $role)
+    private function applySignatureToDocument($documentPath, $signatureImagePath, $roleLabel, $signerName, $date, $role, $includeSignerInfo = true)
     {
         try {
             $fullDocPath = Storage::disk('public')->path($documentPath);
@@ -417,21 +418,23 @@ class SignatureManagementService
                     $x = $position['x'];
                     $y = $position['y'];
                     
-                    // Add signature image
+                    // Add signature image (PNG transparency is preserved if supported by FPDF)
                     $pdf->Image($fullSigPath, $x, $y, 40, 15);
                     
-                    // Add name and date below signature
-                    $pdf->SetFont('Helvetica', 'B', 8);
-                    $pdf->SetTextColor(0, 0, 0);
-                    $pdf->SetXY($x, $y + 16);
-                    $pdf->Cell(40, 4, $signerName, 0, 0, 'C');
-                    
-                    $pdf->SetFont('Helvetica', '', 7);
-                    $pdf->SetXY($x, $y + 20);
-                    $pdf->Cell(40, 3, $roleLabel, 0, 0, 'C');
-                    
-                    $pdf->SetXY($x, $y + 23);
-                    $pdf->Cell(40, 3, $date, 0, 0, 'C');
+                    // Add name and date below signature only if requested
+                    if ($includeSignerInfo) {
+                        $pdf->SetFont('Helvetica', 'B', 8);
+                        $pdf->SetTextColor(0, 0, 0);
+                        $pdf->SetXY($x, $y + 16);
+                        $pdf->Cell(40, 4, $signerName, 0, 0, 'C');
+                        
+                        $pdf->SetFont('Helvetica', '', 7);
+                        $pdf->SetXY($x, $y + 20);
+                        $pdf->Cell(40, 3, $roleLabel, 0, 0, 'C');
+                        
+                        $pdf->SetXY($x, $y + 23);
+                        $pdf->Cell(40, 3, $date, 0, 0, 'C');
+                    }
                 }
             }
             

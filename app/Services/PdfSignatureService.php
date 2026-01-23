@@ -729,12 +729,15 @@ class PdfSignatureService
         
         foreach ($documents as $doc) {
             try {
+                // Decide whether to include signer name/date: if signature is an image (data URL) do NOT include the name/date
+                $isImageSignature = is_string($doc['signature']) && str_starts_with($doc['signature'], 'data:image');
                 $signedPath = $this->embedSignature(
                     $doc['path'],
                     $doc['signature'],
                     $doc['position'],
                     $adviserName,
-                    $date
+                    $date,
+                    !$isImageSignature // includeSignerInfo = false when signature is image
                 );
                 
                 // If signing succeeded (not null), use signed path; otherwise keep original

@@ -21,7 +21,8 @@ class SignatoryRouting extends Model
         'viewed_at',
         'acted_at',
         'signature_hash',
-        'ip_address'
+        'ip_address',
+        'signature_image_path'
     ];
 
     protected $casts = [

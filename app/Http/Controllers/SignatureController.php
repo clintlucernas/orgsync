@@ -130,38 +130,66 @@ class SignatureController extends Controller
                 ], 404);
             }
 
-            // If user uploaded a PNG/JPEG signature file, prefer embedding that image; otherwise fallback to existing box-sign flow
-            if ($request->hasFile('signature_file')) {
-                $file = $request->file('signature_file');
-                $mime = $file->getMimeType();
-                $contents = file_get_contents($file->getRealPath());
-                $signatureBase64 = 'data:' . $mime . ';base64,' . base64_encode($contents);
+            // Decide which signature source to send: uploaded file, data-URL (canvas), or fallback to box-signing
+            $signedRelativePath = null;
+            $savedSignatureImagePath = null;
 
-                // custom position based on provided x/y or sequence order fallback
-                $customPosition = [
-                    'x' => $request->x_position ?? 50,
-                    'y' => $request->y_position ?? (50 + ($routing->sequence_order - 1) * 70),
-                    'page' => $request->input('page') ?? -1
-                ];
+            // Custom position based on provided x/y or sequence order fallback
+            $customPosition = [
+                'x' => $request->x_position ?? 50,
+                'y' => $request->y_position ?? (50 + ($routing->sequence_order - 1) * 70),
+                'page' => $request->input('page') ?? -1
+            ];
 
-                // When using uploaded signature image, do not include signer name/date text under the image
+            if ($request->hasFile('signature_file') || $request->filled('signature_image')) {
+                // Normalize signature data (data URL)
+                if ($request->hasFile('signature_file')) {
+                    $file = $request->file('signature_file');
+                    $mime = $file->getMimeType();
+                    $contents = file_get_contents($file->getRealPath());
+                    $signatureDataUrl = 'data:' . $mime . ';base64,' . base64_encode($contents);
+
+                    // Persist uploaded file to storage/public/signatures/{user}
+                    $ext = $file->getClientOriginalExtension() ?: 'png';
+                    $filename = time() . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+                    $savePath = "signatures/{$user->user_id}/{$filename}";
+                    Storage::disk('public')->put($savePath, $contents);
+                    $savedSignatureImagePath = $savePath;
+                } else {
+                    // signature_image is a data URL from canvas
+                    $signatureDataUrl = $request->signature_image;
+
+                    // decode and persist
+                    if (preg_match('/^data:(image\/\w+);base64,(.*)$/', $signatureDataUrl, $matches)) {
+                        $mime = $matches[1];
+                        $base64 = $matches[2];
+                        $contents = base64_decode($base64);
+                        $ext = strpos($mime, 'png') !== false ? 'png' : 'jpg';
+                        $filename = time() . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+                        $savePath = "signatures/{$user->user_id}/{$filename}";
+                        Storage::disk('public')->put($savePath, $contents);
+                        $savedSignatureImagePath = $savePath;
+                    } else {
+                        throw new \Exception('Invalid signature image data');
+                    }
+                }
+
+                // When using an image (uploaded or canvas), do not include signer name/date text under the image
                 $signedRelativePath = $this->signatureService->embedSignatureWithRoleDetection(
                     $document->original_file_path,
-                    $signatureBase64,
+                    $signatureDataUrl,
                     $user->first_name . ' ' . $user->last_name,
                     $routing->signatory_role,
                     now()->format('M d, Y'),
                     $customPosition,
-                    false // includeSignerInfo = false for uploaded PNG
+                    false // includeSignerInfo = false for image signatures
                 );
 
                 if (!$signedRelativePath) {
-                    throw new \Exception('Failed to embed uploaded signature image');
+                    throw new \Exception('Failed to embed signature image');
                 }
-
-                // The service returns a signed RELATIVE path in storage disk 'public'
             } else {
-                // Use PHP signature service (Hostinger compatible - no Python needed)
+                // Use PHP signature service (text/drawn box) when no explicit image data was provided
                 $signatureData = $this->signatureService->signDocument(
                     $fullPath,
                     $user->first_name . ' ' . $user->last_name,
@@ -181,6 +209,9 @@ class SignatureController extends Controller
                 $signedRelativePath = str_replace(storage_path('app/public/'), '', $signedFullPath);
                 $signedRelativePath = str_replace(storage_path('app/public\\'), '', $signedRelativePath);
                 $signedRelativePath = str_replace('\\', '/', $signedRelativePath);
+
+                // For non-image signing we may have signature hash returned by the service
+                $signatureHash = $signatureData['signature_hash'] ?? null;
             }
 
             // Prepare signature hash (generate if not provided by the signing service)
@@ -194,12 +225,18 @@ class SignatureController extends Controller
                 );
             }
 
-            // Update routing status
-            $routing->update([
+            // Update routing status and attach signature image path when available
+            $updatePayload = [
                 'status' => 'approved',
                 'signature_hash' => $signatureHash,
                 'signed_at' => now(),
-            ]);
+            ];
+
+            if (!empty($savedSignatureImagePath)) {
+                $updatePayload['signature_image_path'] = $savedSignatureImagePath;
+            }
+
+            $routing->update($updatePayload);
 
             // Update event approval for this role (e.g., SAS) immediately
             if ($document->event) {
@@ -210,6 +247,12 @@ class SignatureController extends Controller
             $document->update([
                 'signed_file_path' => $signedRelativePath,
             ]);
+
+            // If a signature image was saved, also attach it to the routing record (already done above) and return it
+            $responseExtra = [];
+            if (!empty($savedSignatureImagePath)) {
+                $responseExtra['signature_image_path'] = $savedSignatureImagePath;
+            }
 
             // Activate next signatory in sequence
             $nextRouting = SignatoryRouting::where('document_id', $document->document_id)
@@ -231,11 +274,11 @@ class SignatureController extends Controller
                 }
             }
 
-            return response()->json([
+            return response()->json(array_merge([
                 'success' => true,
                 'message' => 'Document signed successfully',
                 'signature_hash' => $signatureHash,
-            ]);
+            ], $responseExtra ?? []));
 
         } catch (\Exception $e) {
             Log::error('Error signing document: ' . $e->getMessage());
@@ -484,6 +527,7 @@ class SignatureController extends Controller
                 // Allow either base64 signature_image OR an uploaded signature_file (PNG/JPEG)
                 'signature_image' => 'nullable|string',
                 'signature_file' => 'nullable|file|mimes:png,jpeg,jpg|max:2048',
+                'position' => 'nullable|array',
                 'pin' => 'required|string|size:6'
             ]);
             
@@ -540,15 +584,24 @@ class SignatureController extends Controller
                 $customPosition = $request->input('position');
             }
             
-            // If an uploaded file was provided, convert to data URL and use it; otherwise use signature_image string
+            // If an uploaded file was provided, convert to data URL and persist it; otherwise use signature_image string
             $signatureImageSource = $request->signature_image;
             $includeSignerInfo = true; // default - include name/date for drawn signatures
+            $returnedImagePath = null;
+
             if ($request->hasFile('signature_file')) {
                 $file = $request->file('signature_file');
                 $mime = $file->getMimeType();
                 $contents = file_get_contents($file->getRealPath());
                 $signatureImageSource = 'data:' . $mime . ';base64,' . base64_encode($contents);
                 $includeSignerInfo = false; // uploaded PNG -> do not include name/date
+
+                // Persist uploaded file
+                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $filename = time() . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+                $savedPath = "signatures/{$user->user_id}/{$filename}";
+                Storage::disk('public')->put($savedPath, $contents);
+                $returnedImagePath = $savedPath;
             }
 
             // Sign the document with role-based positioning
@@ -569,14 +622,20 @@ class SignatureController extends Controller
                 ], 500);
             }
             
-            return response()->json([
+            $resp = [
                 'success' => true,
                 'signed_path' => $signedPath,
                 'signer_name' => $signerName,
                 'signer_role' => $signatureRole,
                 'signed_at' => $date,
                 'message' => "Document signed successfully by {$signerName} ({$signatureRole})"
-            ]);
+            ];
+
+            if (!empty($returnedImagePath)) {
+                $resp['signature_image_path'] = $returnedImagePath;
+            }
+
+            return response()->json($resp);
             
         } catch (\Exception $e) {
             Log::error('Error in signDocumentWithRoleDetection: ' . $e->getMessage());

@@ -2532,8 +2532,10 @@ async function showDocumentForSigning(document, currentIndex, totalDocs, event) 
                 const currentPageSpan = container.querySelector('#currentPage');
                 const selectedPage = currentPageSpan ? parseInt(currentPageSpan.textContent) : 1;
                 
+                const signatureSource = (signatureImageEl && signatureImageEl.src) ? signatureImageEl.src : canvas.toDataURL('image/png');
+
                 return {
-                    signature: canvas.toDataURL('image/png'),
+                    signature: signatureSource,
                     position: {
                         x: relativeX,
                         y: relativeY,
