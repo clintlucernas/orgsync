@@ -190,12 +190,10 @@
 
             <div id="attendance-form-section" class="form-section">
                 <div id="error-alert" class="alert alert-danger" style="display: none;"></div>
-
                 <h5 class="section-title">
-                    <i class="fas fa-user-check"></i> Attendance Registration
+                    <i class="fas fa-user-check"></i> Attendance & Event Rating
                 </h5>
-
-                <form id="attendance-form">
+                <form id="attendance-rating-form">
                     <!-- Attendee Type Selection -->
                     <div class="mb-3">
                         <label for="attendee_type" class="form-label">
@@ -207,7 +205,6 @@
                             <option value="guest">Guest / Non-Member</option>
                         </select>
                     </div>
-
                     <!-- Common Fields -->
                     <div class="mb-3">
                         <label for="full_name" class="form-label">
@@ -216,7 +213,6 @@
                         <input type="text" class="form-control" id="full_name" name="full_name" 
                                placeholder="Enter your full name" required>
                     </div>
-
                     <div class="mb-3">
                         <label for="email" class="form-label">
                             Email Address
@@ -224,7 +220,6 @@
                         <input type="email" class="form-control" id="email" name="email" 
                                placeholder="Enter your email address">
                     </div>
-
                     <div class="mb-3">
                         <label for="contact_number" class="form-label">
                             Contact Number
@@ -233,7 +228,6 @@
                                placeholder="Enter your contact number (11 digits)" maxlength="11" pattern="[0-9]{11}">
                         <small class="text-muted">Enter exactly 11 digits</small>
                     </div>
-
                     <!-- Member-specific Fields -->
                     <div class="member-fields">
                         <div class="mb-3">
@@ -245,7 +239,6 @@
                             <small class="text-muted">Enter exactly 7 digits</small>
                         </div>
                     </div>
-
                     <!-- Guest-specific Fields -->
                     <div class="guest-fields">
                         <div class="mb-3">
@@ -263,24 +256,7 @@
                                    placeholder="Enter your affiliation or department">
                         </div>
                     </div>
-
-                    <button type="submit" class="btn-submit" id="submit-btn">
-                        <i class="fas fa-check-circle"></i> Register Attendance
-                    </button>
-                </form>
-            </div>
-
-            <!-- Rating Section (shown after attendance registration) -->
-            <div id="rating-section" class="form-section">
-                <div class="text-center mb-4">
-                    <i class="fas fa-check-circle text-success" style="font-size: 48px;"></i>
-                    <h5 class="mt-3 text-success">Attendance Recorded!</h5>
-                    <p class="text-muted">Please take a moment to rate this event.</p>
-                </div>
-
-                <form id="rating-form">
-                    <input type="hidden" id="attendee_id" name="attendee_id">
-                    
+                    <!-- Rating Section -->
                     <div class="mb-3">
                         <label class="form-label">
                             How would you rate this event? <span class="required">*</span>
@@ -295,24 +271,21 @@
                         </div>
                         <small class="text-muted">1 = Poor, 5 = Excellent</small>
                     </div>
-
                     <div class="mb-4">
                         <label for="feedback" class="form-label">
-                            Additional Comments (Optional)
+                            Additional Comments <span class="required">*</span>
                         </label>
                         <textarea class="form-control" id="feedback" name="feedback" rows="4" 
-                                  placeholder="Share your thoughts about the event..."></textarea>
+                                  placeholder="Share your thoughts about the event..." required></textarea>
                     </div>
-
-                    <button type="submit" class="btn-submit" id="rating-submit-btn">
-                        <i class="fas fa-paper-plane"></i> Submit Rating
-                    </button>
-                    
-                    <button type="button" class="btn btn-outline-secondary w-100 mt-3" id="skip-rating-btn">
-                        Skip Rating
+                    <button type="submit" class="btn-submit" id="attendance-rating-submit-btn">
+                        <i class="fas fa-check-circle"></i> Submit Attendance & Rating
                     </button>
                 </form>
             </div>
+
+            <!-- Rating Section (shown after attendance registration) -->
+            <!-- Rating Section removed: unified in attendance form above -->
 
             <!-- Final Success Message -->
             <div id="success-message" class="form-section" style="display: none;">
@@ -356,24 +329,28 @@
         });
 
         // Rating button interaction
-        document.querySelectorAll('.rating-btn').forEach(btn => {
+        // Highlight all stars up to the selected rating
+        document.querySelectorAll('.rating-btn').forEach((btn, idx, btns) => {
             btn.addEventListener('click', function() {
-                document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
+                const selectedRating = parseInt(this.getAttribute('data-rating'));
+                btns.forEach((b, i) => {
+                    if (i < selectedRating) {
+                        b.classList.add('active');
+                    } else {
+                        b.classList.remove('active');
+                    }
+                });
             });
         });
 
         // Attendance form submission
-        document.getElementById('attendance-form').addEventListener('submit', async function(e) {
+        document.getElementById('attendance-rating-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
-            const submitBtn = document.getElementById('submit-btn');
+            const submitBtn = document.getElementById('attendance-rating-submit-btn');
             const errorAlert = document.getElementById('error-alert');
-            
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
             errorAlert.style.display = 'none';
-
             const formData = {
                 attendee_type: document.getElementById('attendee_type').value,
                 full_name: document.getElementById('full_name').value,
@@ -383,8 +360,18 @@
                 organization_name: document.getElementById('organization_name').value,
                 affiliation: document.getElementById('affiliation').value,
             };
-
+            // Add rating and feedback
+            const selectedRating = document.querySelector('input[name="rating"]:checked');
+            if (!selectedRating) {
+                alert('Please select a rating');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Attendance & Rating';
+                return;
+            }
+            formData.rating = selectedRating.value;
+            formData.feedback = document.getElementById('feedback').value;
             try {
+                // Submit attendance
                 const response = await fetch(`/event-attendance/${eventId}`, {
                     method: 'POST',
                     headers: {
@@ -394,81 +381,30 @@
                     },
                     body: JSON.stringify(formData)
                 });
-
                 const data = await response.json();
-
                 if (data.success) {
-                    // Store attendee_id for rating
-                    document.getElementById('attendee_id').value = data.attendee_id;
-                    
-                    // Show rating section
                     document.getElementById('attendance-form-section').style.display = 'none';
-                    document.getElementById('rating-section').classList.add('active');
+                    document.getElementById('success-message').style.display = 'block';
                 } else {
                     errorAlert.textContent = data.message || 'Failed to register attendance';
                     errorAlert.style.display = 'block';
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Attendance';
+                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Attendance & Rating';
                 }
             } catch (error) {
                 console.error('Error:', error);
                 errorAlert.textContent = 'An error occurred. Please try again.';
                 errorAlert.style.display = 'block';
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Register Attendance';
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Attendance & Rating';
             }
         });
 
         // Rating form submission
-        document.getElementById('rating-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const submitBtn = document.getElementById('rating-submit-btn');
-            const selectedRating = document.querySelector('input[name="rating"]:checked');
-            
-            if (!selectedRating) {
-                alert('Please select a rating');
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
-
-            const formData = {
-                attendee_id: document.getElementById('attendee_id').value,
-                rating: selectedRating.value,
-                feedback: document.getElementById('feedback').value,
-            };
-
-            try {
-                const response = await fetch(`/event-attendance/${eventId}/rating`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                const data = await response.json();
-
-                // Show success message regardless
-                document.getElementById('rating-section').style.display = 'none';
-                document.getElementById('success-message').style.display = 'block';
-            } catch (error) {
-                console.error('Error:', error);
-                // Still show success for attendance
-                document.getElementById('rating-section').style.display = 'none';
-                document.getElementById('success-message').style.display = 'block';
-            }
-        });
+        // Rating form submission removed: unified in attendance form above
 
         // Skip rating button
-        document.getElementById('skip-rating-btn').addEventListener('click', function() {
-            document.getElementById('rating-section').style.display = 'none';
-            document.getElementById('success-message').style.display = 'block';
-        });
+        // Removed skip rating button functionality
     </script>
 </body>
 </html>
