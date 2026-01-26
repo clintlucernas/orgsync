@@ -368,8 +368,8 @@
                 submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Attendance & Rating';
                 return;
             }
-            formData.rating = selectedRating.value;
-            formData.feedback = document.getElementById('feedback').value;
+            const rating = selectedRating.value;
+            const feedback = document.getElementById('feedback').value;
             try {
                 // Submit attendance
                 const response = await fetch(`/event-attendance/${eventId}`, {
@@ -382,9 +382,31 @@
                     body: JSON.stringify(formData)
                 });
                 const data = await response.json();
-                if (data.success) {
-                    document.getElementById('attendance-form-section').style.display = 'none';
-                    document.getElementById('success-message').style.display = 'block';
+                if (data.success && data.attendee_id) {
+                    // Now submit rating and feedback
+                    const ratingResponse = await fetch(`/event-attendance/${eventId}/rating`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            attendee_id: data.attendee_id,
+                            rating: rating,
+                            feedback: feedback
+                        })
+                    });
+                    const ratingData = await ratingResponse.json();
+                    if (ratingData.success) {
+                        document.getElementById('attendance-form-section').style.display = 'none';
+                        document.getElementById('success-message').style.display = 'block';
+                    } else {
+                        errorAlert.textContent = ratingData.message || 'Failed to submit rating and feedback';
+                        errorAlert.style.display = 'block';
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Attendance & Rating';
+                    }
                 } else {
                     errorAlert.textContent = data.message || 'Failed to register attendance';
                     errorAlert.style.display = 'block';
